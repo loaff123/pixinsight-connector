@@ -274,6 +274,12 @@ test('measure_ringing counts oscillations above min_amplitude and takes no class
   assert.ok(!('classification' in byName.measure_ringing.inputSchema.properties));
 });
 
+test('measure_ringing finds the brightest block at the bottom right', async () => {
+  const img = new FakeImage(128, 128, 1, (x, y) => (x >= 64 && y >= 64 ? 1 : 0));
+  const out = parse(await byName.measure_ringing.handler(runtimeApi({ L: img }).api, { view_id: 'L', min_amplitude: 0.01 }));
+  assert.deepEqual(out.center, [96, 96]);
+});
+
 test('measure_ringing measured on a synthetic ringed profile: the amplitude floor decides what is counted', async () => {
   // A bright centre at (96,96), the middle of the brightest 64 px block, whose radial profile rises and falls with period 10 px and amplitude 0.05.
   const img = new FakeImage(200, 200, 1, (x, y) => {
@@ -318,6 +324,13 @@ test('measure_core_clipping counts pixels above the given level in the 128 px an
   assert.deepEqual(out, { fraction_above_wide: 0.05, fraction_above_inner: 0.2, peak: 0.99, core_center: [64, 64], wide_box: 128, inner_box: 32 });
 });
 
+test('measure_core_clipping measures the core in the last complete column', async () => {
+  const img = new FakeImage(192, 129, 1, (x, y) => (x >= 128 && y < 64 ? 1 : 0));
+  const out = parse(await byName.measure_core_clipping.handler(runtimeApi({ L: img }).api, { view_id: 'L', level: 0.93 }));
+  assert.equal(out.fraction_above_inner, 1);
+  assert.equal(out.fraction_above_wide, 0.25);
+});
+
 test('measure_core_clipping measured on a synthetic core', async () => {
   // 256x256 mono, a 32x32 block of 1.0 centred in the brightest 64 px block at (128,128).
   const img = new FakeImage(256, 256, 1, (x, y) => (x >= 144 && x < 176 && y >= 144 && y < 176 ? 1 : 0.1));
@@ -342,6 +355,12 @@ test('measure_clipped_blocks splices level, block_fraction and block_size and re
   await assert.rejects(byName.measure_clipped_blocks.handler(b.api, { view_id: 'RGB', level: 0.9, block_fraction: 0.5, block_size: 2.5 }), /block_size/);
 });
 
+test('measure_clipped_blocks includes a block that exactly fills the image', async () => {
+  const img = new FakeImage(50, 50, 1, () => 1);
+  const out = parse(await byName.measure_clipped_blocks.handler(runtimeApi({ L: img }).api, { view_id: 'L', level: 0.95, block_fraction: 0.03 }));
+  assert.deepEqual(out, { total_blocks: 1, blocks_over: 1, locations: [{ x: 0, y: 0, fraction: 1 }] });
+});
+
 test('measure_clipped_blocks measured on a synthetic image', async () => {
   // 101x101 mono (four 50 px blocks), one block entirely at 1.0.
   const img = new FakeImage(101, 101, 1, (x, y) => (x < 50 && y < 50 ? 1 : 0.1));
@@ -357,6 +376,13 @@ test('measure_clipped_blocks measured on a synthetic image', async () => {
 
 const shell = (sd, extra = {}) => J({ shellLocalStdDev: sd, shellTonalSpan: 0.2, shellGradientEnergy: 0.001, shellZone: { low: 0.3, high: 0.8 },
   shellPixelCount: 100, blockCount: 10, roi: { cx: 1, cy: 2, radius: 50 }, ...extra });
+
+test('measure_highlight_texture includes complete shell blocks at the image edges', async () => {
+  // Two bright strips. Only the four corner blocks contain both shell and background pixels, giving nonzero variance.
+  const img = new FakeImage(64, 64, 1, (x, y) => ((x < 16 || x >= 48) && y >= 4 && y < 60 ? 1 : 0));
+  const out = parse(await byName.measure_highlight_texture.handler(runtimeApi({ L: img }).api, { view_id: 'L' }));
+  assert.equal(out.block_count, 4);
+});
 
 test('measure_highlight_texture measures the reference over the current ROI and reports retention ratios', async () => {
   const { api, emitted } = compilingApi({ replies: [shell(0.01), shell(0.04, { shellTonalSpan: 0.4 })] });
@@ -445,6 +471,13 @@ test('measure_bright_chroma splices the required brightness threshold and return
 // ---------------------------------------------------------------------------
 // measure_subject_detail
 // ---------------------------------------------------------------------------
+
+test('measure_subject_detail includes a subject in the last complete row', async () => {
+  const img = new FakeImage(65, 64, 1, (x, y) => (x < 32 && y >= 32 ? 1 : 0));
+  const out = parse(await byName.measure_subject_detail.handler(runtimeApi({ L: img }).api, { view_id: 'L' }));
+  assert.equal(out.subject_count, 1);
+  assert.equal(out.subject_brightness, 1);
+});
 
 test('measure_subject_detail reports brightness, detail and contrast as numbers, with no gate or goal', async () => {
   const { api } = compilingApi({ replies: [J({ subjectBrightness: 0.1, detailScore: 0.0002, contrastRatio: 2, subjectCount: 3, backgroundMedian: 0.05, subjectThreshold: 0.06 })] });

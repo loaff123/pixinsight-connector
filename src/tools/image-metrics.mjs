@@ -334,8 +334,8 @@ export async function measureRinging(api, viewId, minAmplitude) {
     var blockSize = 64;
     var bestMean = 0;
     var bestX = 0, bestY = 0;
-    for (var by = 0; by < img.height - blockSize; by += blockSize) {
-      for (var bx = 0; bx < img.width - blockSize; bx += blockSize) {
+    for (var by = 0; by <= img.height - blockSize; by += blockSize) {
+      for (var bx = 0; bx <= img.width - blockSize; bx += blockSize) {
         img.selectedRect = new Rect(bx, by, bx + blockSize, by + blockSize);
         if (img.isColor) {
           // Use luminance approximation
@@ -516,8 +516,8 @@ export async function measureCoreClipping(api, viewId, level) {
     var blockSize = 64;
     var bestMean = 0;
     var bestX = 0, bestY = 0;
-    for (var by = 0; by < img.height - blockSize; by += blockSize) {
-      for (var bx = 0; bx < img.width - blockSize; bx += blockSize) {
+    for (var by = 0; by <= img.height - blockSize; by += blockSize) {
+      for (var bx = 0; bx <= img.width - blockSize; bx += blockSize) {
         img.selectedRect = new Rect(bx, by, bx + blockSize, by + blockSize);
         if (img.isColor) {
           var chMeans = [];
@@ -624,8 +624,8 @@ export async function measureClippedBlocks(api, viewId, { level, blockFraction, 
     var level = ${lvl};
     var blockFraction = ${frac};
 
-    for (var by = 0; by < img.height - blockSize; by += blockSize) {
-      for (var bx = 0; bx < img.width - blockSize; bx += blockSize) {
+    for (var by = 0; by <= img.height - blockSize; by += blockSize) {
+      for (var bx = 0; bx <= img.width - blockSize; bx += blockSize) {
         totalBlocks++;
         var aboveInBlock = 0;
         var pixelsInBlock = 0;
@@ -1051,8 +1051,8 @@ async function shellTexture(api, viewId, roi) {
       // 1. Local stddev in 16x16 blocks within shell zone
       var blockSize = 16;
       var blockStdDevs = [];
-      for (var by = Math.max(0, roiCy - roiR); by < Math.min(H - blockSize, roiCy + roiR); by += blockSize) {
-        for (var bx = Math.max(0, roiCx - roiR); bx < Math.min(W - blockSize, roiCx + roiR); bx += blockSize) {
+      for (var by = Math.max(0, roiCy - roiR); by <= H - blockSize && by < roiCy + roiR; by += blockSize) {
+        for (var bx = Math.max(0, roiCx - roiR); bx <= W - blockSize && bx < roiCx + roiR; bx += blockSize) {
           // Check if block center is in ROI
           var bcx = bx + blockSize/2, bcy = by + blockSize/2;
           var ddx = bcx - roiCx, ddy = bcy - roiCy;
@@ -1208,8 +1208,8 @@ export async function measureSubjectDetail(api, viewId) {
     var bgSamples = [];
     var subjectSamples = [];
 
-    for (var by = 0; by < img.height - blockSize; by += blockSize) {
-      for (var bx = 0; bx < img.width - blockSize; bx += blockSize) {
+    for (var by = 0; by <= img.height - blockSize; by += blockSize) {
+      for (var bx = 0; bx <= img.width - blockSize; bx += blockSize) {
         img.selectedRect = new Rect(bx, by, bx + blockSize, by + blockSize);
         var blockMed;
         if (img.isColor) {
