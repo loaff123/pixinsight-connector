@@ -87,7 +87,8 @@ function headerFacts({ keywords, properties, geometry, colorSpace }) {
     colorSpace,
     filter: kw('FILTER') || kw('FILT-1') || kw('FILTER1'),
     object: kw('OBJECT'),
-    exposureS: exp ? Number(exp) : null,
+    // FITS allows D and E as exponent letters, but Number only understands E.
+    exposureS: exp ? Number(exp.replace('D', 'E')) : null,
     hasWCS: wcsKeywords || hasSolutionProperties(properties, kw),
     keywords: Object.fromEntries(REPORTED_KEYWORDS.map((k) => [k, kw(k)])),
   };

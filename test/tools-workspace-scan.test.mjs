@@ -245,6 +245,16 @@ test('FITS: a card without the "= " value indicator is commentary, never a value
   assert.equal(f['commentary.fits'].filter, 'Ha');
 });
 
+test('scan_workspace reads exposure times with FITS D exponents in FITS and XISF headers', async (t) => {
+  const f = await scanFiles(t, {
+    'light.fits': fits([card('SIMPLE', 'T'), card('BITPIX', '-32'), card('NAXIS', '0'), card('EXPTIME', '1.25D+02 / seconds')]),
+    'short.xisf': xisf(image(kw('EXPOSURE', '2.5D-01') + kw('FOCALLEN', '1.1D+03'))),
+    'zero.xisf': xisf(image(kw('EXPTIME', '0') + kw('EXPOSURE', '30'))),
+  });
+  assert.deepEqual([f['light.fits'].exposureS, f['short.xisf'].exposureS, f['zero.xisf'].exposureS], [125, 0.25, 0]);
+  assert.equal(f['short.xisf'].keywords.FOCALLEN, '1.1D+03');
+});
+
 test('scan_workspace reports INSTRUME, TELESCOP, FOCALLEN, XPIXSZ, YPIXSZ and XBINNING verbatim (quotes stripped), else null', async (t) => {
   const f = await scanFiles(t, {
     'full.xisf': xisf(image(kw('INSTRUME', "'Example Mono Camera'") + kw('TELESCOP', "'&lt;RC8&gt; &amp; reducer'") + kw('FOCALLEN', '1100.') +
