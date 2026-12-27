@@ -245,6 +245,31 @@ test('FITS: a card without the "= " value indicator is commentary, never a value
   assert.equal(f['commentary.fits'].filter, 'Ha');
 });
 
+test('FITS: scan_workspace joins continued strings across header blocks', async (t) => {
+  const start = 'Very Large Telescope / Unit Telescope 1 with an adapter and ';
+  const f = await scanFiles(t, {
+    'long.fits': fits([card('SIMPLE', 'T'), card('BITPIX', '8'), card('NAXIS', '0'),
+      ...Array(32).fill('COMMENT padding'), card('TELESCOP', `'${start}&'`),
+      "CONTINUE  'guide &  ' / more", "CONTINUE  'camera''s focuser' / final",
+      card('OBJECT', "'Target &'"), "CONTINUE  'A/B'"]),
+  });
+  assert.equal(f['long.fits'].keywords.TELESCOP, start + "guide camera's focuser");
+  assert.equal(f['long.fits'].object, 'Target A/B');
+});
+
+test('FITS: a trailing ampersand is literal without an immediate valid continuation', async (t) => {
+  const f = await scanFiles(t, {
+    'literal.fits': fits([card('SIMPLE', 'T'), card('BITPIX', '8'), card('NAXIS', '0'),
+      card('OBJECT', "'A&'"), 'COMMENT a gap', "CONTINUE  'B'",
+      card('FILTER', "'R&'"), "CONTINUE  'G' junk",
+      card('TELESCOP', "'T&'"), card('CONTINUE', "'U'"), card('INSTRUME', "'I&'")]),
+  });
+  assert.equal(f['literal.fits'].object, 'A&');
+  assert.equal(f['literal.fits'].filter, 'R&');
+  assert.equal(f['literal.fits'].keywords.TELESCOP, 'T&');
+  assert.equal(f['literal.fits'].keywords.INSTRUME, 'I&');
+});
+
 test('scan_workspace reads exposure times with FITS D exponents in FITS and XISF headers', async (t) => {
   const f = await scanFiles(t, {
     'light.fits': fits([card('SIMPLE', 'T'), card('BITPIX', '-32'), card('NAXIS', '0'), card('EXPTIME', '1.25D+02 / seconds')]),

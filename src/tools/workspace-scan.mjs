@@ -136,12 +136,26 @@ export function readFitsHeader(file) {
     fd = fs.openSync(file, 'r');
     const keywords = new Map();
     const block = Buffer.alloc(2880);
+    let pending = null;
     for (let pos = 0; pos < MAX_HEADER; pos += 2880) {
       if (fs.readSync(fd, block, 0, 2880, pos) !== 2880) return null;
       const text = block.toString('latin1');
       if (pos === 0 && !text.startsWith('SIMPLE  =')) return null;
       for (let i = 0; i < 2880; i += 80) {
         const c = text.slice(i, i + 80);
+        // A trailing & is literal unless the very next card continues the string,
+        // even when that card starts a new 2880-byte block.
+        if (pending) {
+          const next = c.match(/^CONTINUE {2,}('(?:[^']|'')*') *(?:\/.*)?$/);
+          const tail = next ? unquote(next[1]) : '&';
+          if (next && tail.endsWith('&')) {
+            pending.parts.push(tail.slice(0, -1));
+            continue;
+          }
+          keywords.set(pending.name, pending.parts.join('') + tail);
+          pending = null;
+          if (next) continue;
+        }
         const name = c.slice(0, 8).trim();
         if (name === 'END') {
           const naxis = [1, 2, 3].map((k) => keywords.get(`NAXIS${k}`));
@@ -151,8 +165,10 @@ export function readFitsHeader(file) {
         if (c.slice(8, 10) !== '= ' || keywords.has(name)) continue;
         const raw = c.slice(10);
         // A string value may contain '/', a comment follows the closing quote.
-        const str = raw.match(/^\s*'((?:[^']|'')*)'/);
-        keywords.set(name, str ? unquote(`'${str[1]}'`) : raw.split('/')[0].trim());
+        const str = raw.match(/^\s*'(?:[^']|'')*'/);
+        const value = str ? unquote(str[0]) : raw.split('/')[0].trim();
+        if (str && value.endsWith('&')) pending = { name, parts: [value.slice(0, -1)] };
+        else keywords.set(name, value);
       }
     }
     return null;
