@@ -332,7 +332,7 @@ export async function measureRinging(api, viewId, minAmplitude) {
 
     // Find brightest region: scan 64x64 blocks, find block with highest mean
     var blockSize = 64;
-    var bestMean = 0;
+    var bestMean = -Infinity;
     var bestX = 0, bestY = 0;
     for (var by = 0; by <= img.height - blockSize; by += blockSize) {
       for (var bx = 0; bx <= img.width - blockSize; bx += blockSize) {
@@ -514,7 +514,7 @@ export async function measureCoreClipping(api, viewId, level) {
 
     // Find brightest 64x64 block
     var blockSize = 64;
-    var bestMean = 0;
+    var bestMean = -Infinity;
     var bestX = 0, bestY = 0;
     for (var by = 0; by <= img.height - blockSize; by += blockSize) {
       for (var bx = 0; bx <= img.width - blockSize; bx += blockSize) {
@@ -543,7 +543,7 @@ export async function measureCoreClipping(api, viewId, level) {
 
     var aboveCount = 0;
     var totalCount = 0;
-    var peakVal = 0;
+    var peakVal = -Infinity;
     var step = 2; // sample every 2nd pixel for speed
 
     for (var y = cy; y < cy + coreSize; y += step) {

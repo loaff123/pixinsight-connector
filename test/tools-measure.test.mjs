@@ -280,6 +280,12 @@ test('measure_ringing finds the brightest block at the bottom right', async () =
   assert.deepEqual(out.center, [96, 96]);
 });
 
+test('measure_ringing finds the brightest block when its mean is zero', async () => {
+  const img = new FakeImage(128, 128, 3, (x, y) => (x >= 64 && y >= 64 ? 0 : -0.5));
+  const out = parse(await byName.measure_ringing.handler(runtimeApi({ RGB: img }).api, { view_id: 'RGB', min_amplitude: 0.01 }));
+  assert.deepEqual(out.center, [96, 96]);
+});
+
 test('measure_ringing measured on a synthetic ringed profile: the amplitude floor decides what is counted', async () => {
   // A bright centre at (96,96), the middle of the brightest 64 px block, whose radial profile rises and falls with period 10 px and amplitude 0.05.
   const img = new FakeImage(200, 200, 1, (x, y) => {
@@ -329,6 +335,15 @@ test('measure_core_clipping measures the core in the last complete column', asyn
   const out = parse(await byName.measure_core_clipping.handler(runtimeApi({ L: img }).api, { view_id: 'L', level: 0.93 }));
   assert.equal(out.fraction_above_inner, 1);
   assert.equal(out.fraction_above_wide, 0.25);
+});
+
+test('measure_core_clipping finds the brightest block and peak in an all-negative image', async () => {
+  const img = new FakeImage(256, 256, 1, (x, y) => (x >= 128 && x < 192 && y >= 128 && y < 192 ? -0.25 : -0.5));
+  const out = parse(await byName.measure_core_clipping.handler(runtimeApi({ L: img }).api, { view_id: 'L', level: -0.375 }));
+  assert.deepEqual(out.core_center, [160, 160]);
+  assert.equal(out.peak, -0.25);
+  assert.equal(out.fraction_above_wide, 0.25);
+  assert.equal(out.fraction_above_inner, 1);
 });
 
 test('measure_core_clipping measured on a synthetic core', async () => {
