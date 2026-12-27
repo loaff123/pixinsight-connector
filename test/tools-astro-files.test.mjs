@@ -68,6 +68,17 @@ test('compare_images: max, mean and out-of-range fractions per channel, within a
   assert.ok(Math.abs(top.channels[0].maxAbsDiff - 0.1) < 1e-6);
 });
 
+test('compare_images rejects non-finite differences only inside the selected rect', () => {
+  const view = (value) => ({ isNull: false, mainView: { image: fakeImage(2, 1, [[0, 0], [0.5, value]]) } });
+  for (const value of [NaN, Infinity, -Infinity]) {
+    const sandbox = sandboxWith({ A: view(0.25), B: view(value) });
+    assert.throws(() => vm.runInNewContext(compareImagesPjsr('A', 'B', null), sandbox), /non-finite.*channel 1/i);
+    const left = JSON.parse(vm.runInNewContext(compareImagesPjsr('A', 'B', [0, 0, 1, 1]), sandbox));
+    assert.equal(left.identical, true);
+    assert.equal(left.channels[1].meanAbsDiff, 0);
+  }
+});
+
 test('compare_images refuses different geometry and a rect outside the image', () => {
   const a = { isNull: false, mainView: { image: fakeImage(2, 2, [[0, 0, 0, 0]]) } };
   const b = { isNull: false, mainView: { image: fakeImage(1, 2, [[0, 0]]) } };

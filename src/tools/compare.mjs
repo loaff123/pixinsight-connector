@@ -37,6 +37,7 @@ export function compareImagesPjsr(aId, bId, rect) {
         if (k++ % step === 0) samp.push(d);
       }
     }
+    if (!isFinite(sum)) throw new Error('Non-finite pixel difference in channel ' + c);
     if (mx !== 0) out.identical = false;
     samp.sort(function (p, q) { return p - q; });
     out.channels.push({ channel: c, maxAbsDiff: mx, meanAbsDiff: sum / n, p99AbsDiff: samp.length ? samp[Math.floor(0.99 * (samp.length - 1))] : 0,
@@ -81,7 +82,8 @@ const compareImages = {
     'Compare two open views of the same width, height and channel count, pixel by pixel, over the whole image or a rectangle. ' +
     'Per channel: maximum, mean and 99th-percentile absolute difference, and the fraction of samples outside [0, 1] in each view. ' +
     '"identical" is true when every absolute difference is 0. The 99th percentile is taken over at most 2,000,000 evenly spaced ' +
-    'samples (p99Samples says how many); maximum and mean use every sample. Neither view is changed.',
+    'samples (p99Samples says how many); maximum and mean use every sample. A non-finite difference in the ' +
+    'compared region raises an error. Neither view is changed.',
   inputSchema: {
     type: 'object',
     properties: {
