@@ -447,6 +447,15 @@ test('measure_saturation and measure_bright_chroma on a mono image are errors', 
 // measure_tonal_presence (was check_tonal_presence)
 // ---------------------------------------------------------------------------
 
+test('measure_tonal_presence counts the last sampled row and column in the subject fraction', async () => {
+  // The grid visits 0, 8 and 16 on each axis. Only (8, 8) and its probes are bright.
+  const img = new FakeImage(17, 17, 1, (x, y) => Math.abs(x - 8) <= 3 && Math.abs(y - 8) <= 3 ? 0.9 : 0.1);
+  const { api } = runtimeApi({ L: img });
+  const out = parse(await byName.measure_tonal_presence.handler(api, { view_id: 'L' }));
+  assert.equal(out.subject_pixel_count, 1);
+  assert.equal(out.subject_fraction, 1 / 9);
+});
+
 test('measure_tonal_presence reports the numbers only: separation, core_to_disk always, subject_fraction instead of a confidence label', async () => {
   const reply = J({ separation: 2, subject_median: 0.2, background_median: 0.1, background_p90: 0.12, core_brightness: 0.5, faint_structure_visibility: 0.1,
     subject_fraction: 0.04, roi_mode: 'single', subjectPixelCount: 100, core_to_disk: 2.5 });

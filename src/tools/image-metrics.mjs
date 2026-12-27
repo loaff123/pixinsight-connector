@@ -868,7 +868,7 @@ export async function measureTonalPresence(api, viewId) {
     }
     var coreBrightness = coreBrightCount > 0 ? coreBrightSum / coreBrightCount : 0;
 
-    var totalSampled = Math.floor((img.width / step) * (img.height / step));
+    var totalSampled = sn + bn;
 
     JSON.stringify({
       background_median: bgMedian,
